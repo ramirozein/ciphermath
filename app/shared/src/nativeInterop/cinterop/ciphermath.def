@@ -1,0 +1,3 @@
+headers = ciphermath.h
+package = org.ciphermath.nativecore
+staticLibraries = libciphermath_ffi.a

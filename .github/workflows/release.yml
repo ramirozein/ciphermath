@@ -1,0 +1,320 @@
+name: Ciphermath packages
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify installer packages without uploading artifacts
+        type: boolean
+        default: false
+  push:
+    tags: ['web-v*', 'app-v*', 'v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build_native: ${{ steps.version.outputs.build_native }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate release version
+        id: version
+        run: |
+          web=$(python3 scripts/python/update_web_version.py --check)
+          version=$(python3 scripts/python/update_app_version.py --check)
+          build_native=true
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            case "$GITHUB_REF_NAME" in
+              "web-v$web") build_native=false ;;
+              "app-v$version"|"v$version") ;;
+              *) echo "Tag does not match CHANGELOG.md" >&2; exit 1 ;;
+            esac
+          fi
+          printf 'version=%s\nbuild_native=%s\n' "$version" "$build_native" >> "$GITHUB_OUTPUT"
+      - run: python3 -m unittest discover -s scripts/python/tests
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo test --workspace --locked
+      - name: Install matching WebAssembly bindings generator
+        run: |
+          version=$(awk -F '"' '/^name = "wasm-bindgen"$/ {getline; print $2; exit}' Cargo.lock)
+          cargo install --locked --version "=${version:?Missing wasm-bindgen in Cargo.lock}" --bin wasm-bindgen wasm-bindgen-cli
+      - name: Build and test the web client
+        working-directory: web
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bun run types:check
+          bun run check
+          bun run test
+          bunx playwright install --with-deps chromium firefox webkit
+          bun run test:browser
+      - name: Test the static site
+        run: bash scripts/test-stack.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !inputs.verify_only }}
+        with:
+          name: static-site
+          path: public/
+          if-no-files-found: error
+          overwrite: true
+
+  packages:
+    if: needs.verify.outputs.build_native == 'true'
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, system: linux-x64 }
+          - { os: windows-2022, system: windows-x64 }
+          - { os: macos-15, system: macos-arm64 }
+          - { os: macos-15-intel, system: macos-x64 }
+          - { os: ubuntu-24.04, system: android }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        if: matrix.system == 'android'
+        with:
+          cmdline-tools-version: '17093898'
+          packages: platform-tools
+      - if: matrix.system == 'linux-x64'
+        run: |
+          sudo apt-get update && sudo apt-get install -y fakeroot rpm
+          cd app
+          ./gradlew :shared:jvmTest :desktopApp:packageDeb :desktopApp:packageRpm
+          mkdir ../out
+          for ext in deb rpm; do
+            cp desktopApp/build/compose/binaries/main/$ext/*.$ext "../out/ciphermath-$VERSION-$SYSTEM.$ext"
+          done
+      - name: Install Android build dependencies
+        if: matrix.system == 'android'
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          sdkmanager "platforms;android-37.1" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - name: Build Android APK
+        if: matrix.system == 'android'
+        working-directory: app
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          if [[ -z "$STORE" ]]; then
+            ./gradlew :androidApp:assembleDebug
+            exit 0
+          fi
+          : "${ANDROID_STORE_PASSWORD:?Missing Android keystore password}" "${ANDROID_KEY_ALIAS:?Missing Android key alias}" "${ANDROID_KEY_PASSWORD:?Missing Android key password}"
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f -- "$ANDROID_KEYSTORE"' EXIT
+          (umask 077; printf '%s' "$STORE" | base64 --decode > "$ANDROID_KEYSTORE")
+          ./gradlew :androidApp:assembleRelease
+          mkdir ../out
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "../out/ciphermath-$VERSION-android.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "../out/ciphermath-$VERSION-android.apk"
+      - name: Build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: app
+        run: |
+          ./gradlew.bat :shared:jvmTest :desktopApp:packageMsi
+      - name: Sign and verify Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          if (!$env:PFX) { exit 0 }
+          if (!$env:PASSWORD) { throw 'Missing Windows signing password' }
+          $pfx = Join-Path $env:RUNNER_TEMP 'code.pfx'
+          $msi = (Get-Item app/desktopApp/build/compose/binaries/main/msi/*.msi).FullName
+          $sign = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1).FullName
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX))
+            # Keep Authenticode compatible with the supported Windows versions.
+            & $sign sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfx /p $env:PASSWORD $msi
+            if ($LASTEXITCODE) { throw 'Windows signing failed' }
+            & $sign verify /pa $msi
+            if ($LASTEXITCODE) { throw 'Windows signature verification failed' }
+          } finally {
+            Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+          }
+          mkdir out
+          Copy-Item $msi "out/ciphermath-$env:VERSION-windows-x64.msi"
+      - if: runner.os == 'macOS'
+        env:
+          MAC_CERT: ${{ secrets.MAC_CERT_BASE64 }}
+          MAC_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM: ${{ secrets.APPLE_TEAM }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+        run: bash scripts/package-mac.sh
+      - name: Verify Windows installer
+        if: inputs.verify_only && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem -Path app/desktopApp/build/compose/binaries/main/msi/*.msi -File)
+          if ($packages.Count -ne 1) { throw 'Expected one Windows installer' }
+          $package = $packages[0]
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($package.FullName, 0))
+          if ($null -eq $database) { throw 'Could not open the MSI database' }
+          $signature = (Get-AuthenticodeSignature -LiteralPath $package.FullName).Status
+          if ($signature -notin 'Valid', 'NotSigned') { throw "Unexpected Authenticode status: $signature" }
+          $checksum = Get-FileHash -LiteralPath $package.FullName -Algorithm SHA512
+          "Verified $($package.Name). Authenticode status: $signature. SHA-512: $($checksum.Hash)" >> $env:GITHUB_STEP_SUMMARY
+      - name: Verify macOS installer
+        if: inputs.verify_only && runner.os == 'macOS'
+        run: |
+          shopt -s nullglob
+          packages=(app/desktopApp/build/compose/binaries/main/dmg/*.dmg)
+          if (( ${#packages[@]} != 1 )); then
+            echo 'Expected one macOS installer' >&2
+            exit 1
+          fi
+          package=${packages[0]}
+          hdiutil verify "$package"
+          mount=$(mktemp -d)
+          trap 'hdiutil detach "$mount" >/dev/null 2>&1 || true; rmdir "$mount"' EXIT
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$package"
+          bundle="$mount/Ciphermath.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+          arch=x86_64
+          if [[ $SYSTEM == macos-arm64 ]]; then arch=arm64; fi
+          lipo "$bundle/Contents/MacOS/$executable" -verify_arch "$arch"
+          if [[ -f "out/ciphermath-$VERSION-$SYSTEM.dmg" ]]; then
+            signing='Developer ID signing and notarization verified'
+          else
+            signing='Developer ID signing and notarization skipped'
+          fi
+          printf 'Verified the macOS installer for %s. %s.\n' "$arch" "$signing" >> "$GITHUB_STEP_SUMMARY"
+          shasum -a 512 "$package" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record unavailable installer
+        if: ${{ !inputs.verify_only }}
+        run: |
+          shopt -s nullglob
+          installers=(out/ciphermath-*)
+          if (( ${#installers[@]} == 0 )); then
+            mkdir -p out
+            printf '%s\n' 'No signed installer was produced.' > "out/status-$SYSTEM.txt"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !inputs.verify_only }}
+        with:
+          name: installer-${{ matrix.system }}
+          path: out/
+          if-no-files-found: error
+          overwrite: true
+
+  ios:
+    if: needs.verify.outputs.build_native == 'true'
+    needs: verify
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - run: |
+          cd app
+          ./gradlew :shared:iosSimulatorArm64Test :shared:linkReleaseFrameworkIosArm64
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+  downloads:
+    needs: [verify, packages]
+    if: ${{ !inputs.verify_only }}
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: installer-*
+          path: ${{ runner.temp }}/installers
+      - name: Assemble and verify deployment bundle
+        run: |
+          shopt -s nullglob
+          release_dir="releases/$VERSION"
+          mkdir -p "$release_dir"
+          for installer in "$RUNNER_TEMP"/installers/installer-*/ciphermath-"$VERSION"-*; do
+            filename=${installer##*/}
+            if [[ ! -f "$installer" || -L "$installer" || -e "$release_dir/$filename" ]]; then
+              printf 'Invalid or duplicate installer: %s\n' "$filename" >&2
+              exit 1
+            fi
+            cp -- "$installer" "$release_dir/$filename"
+          done
+          test -s "$release_dir/ciphermath-$VERSION-linux-x64.deb"
+          test -s "$release_dir/ciphermath-$VERSION-linux-x64.rpm"
+          installers=("$release_dir"/ciphermath-*)
+          cargo run --locked -p ciphermath-core --bin release-manifest --no-default-features --features utilities
+          cmp releases/manifest.json "$release_dir/manifest.json"
+          expected=$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)["files"]))' < releases/manifest.json)
+          if (( ${#installers[@]} != expected )); then
+            echo 'The release includes a file missing from its manifest.' >&2
+            exit 1
+          fi
+          (cd "$release_dir" && sha512sum --check --strict SHA512SUMS)
+          printf '%s\n' 'Deploy the web build from this revision before updating the downloads mount.' \
+            'Install the version directory before replacing the top-level manifest.json.' \
+            'Use a new app version for changes to published installers.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: releases
+          path: releases/
+          if-no-files-found: error
+          overwrite: true

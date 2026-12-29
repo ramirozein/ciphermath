@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 484" role="img" aria-labelledby="title desc" fill="none">
+  <title id="title">Ciphermath architecture</title>
+  <desc id="desc">The Bun site server sends HTML, CSS, and WebAssembly to the browser. The browser uses ciphermath-wasm, native apps use ciphermath-ffi, and both bindings call ciphermath-core.</desc>
+
+  <g font-family="ui-sans-serif, system-ui, sans-serif">
+    <rect x="70" y="12" width="160" height="40" rx="10" fill="#ffffff" stroke="#d6d3d1"/>
+    <text x="150" y="37" text-anchor="middle" fill="#1c1917" font-size="13">Bun site server</text>
+
+    <text x="164" y="72" fill="#78716c" font-size="11">HTML, CSS, WebAssembly</text>
+
+    <rect x="40" y="100" width="440" height="112" rx="14" fill="none" stroke="#d6d3d1" stroke-dasharray="4 4"/>
+    <text x="56" y="122" fill="#78716c" font-size="11" letter-spacing="1.2">CLIENTS</text>
+    <rect x="70" y="136" width="160" height="48" rx="10" fill="#ffffff" stroke="#d6d3d1"/>
+    <text x="150" y="165" text-anchor="middle" fill="#1c1917" font-size="13">Browser</text>
+    <rect x="290" y="136" width="160" height="48" rx="10" fill="#ffffff" stroke="#d6d3d1"/>
+    <text x="370" y="165" text-anchor="middle" fill="#1c1917" font-size="13">Native apps</text>
+
+    <rect x="40" y="252" width="440" height="120" rx="14" fill="none" stroke="#d6d3d1" stroke-dasharray="4 4"/>
+    <text x="56" y="274" fill="#78716c" font-size="11" letter-spacing="1.2">BINDINGS</text>
+    <rect x="70" y="288" width="160" height="48" rx="10" fill="#ffffff" stroke="#d6d3d1"/>
+    <text x="150" y="317" text-anchor="middle" fill="#1c1917" font-size="13">ciphermath-wasm</text>
+    <rect x="290" y="288" width="160" height="48" rx="10" fill="#ffffff" stroke="#d6d3d1"/>
+    <text x="370" y="317" text-anchor="middle" fill="#1c1917" font-size="13">ciphermath-ffi</text>
+
+    <rect x="170" y="424" width="180" height="44" rx="10" fill="#ffffff" stroke="#134e4a"/>
+    <text x="260" y="451" text-anchor="middle" fill="#134e4a" font-size="13">ciphermath-core</text>
+  </g>
+
+  <g fill="none" stroke="#a8a29e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 52v76"/>
+    <path d="M150 184v96"/>
+    <path d="M370 184v96"/>
+    <path d="M150 336v52h110v28"/>
+    <path d="M370 336v52H260"/>
+  </g>
+  <g fill="#a8a29e">
+    <path d="M150 136l-4-8h8z"/>
+    <path d="M150 288l-4-8h8z"/>
+    <path d="M370 288l-4-8h8z"/>
+    <path d="M260 424l-4-8h8z"/>
+  </g>
+</svg>

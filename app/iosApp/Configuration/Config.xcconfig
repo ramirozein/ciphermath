@@ -1,0 +1,4 @@
+TEAM_ID=
+PRODUCT_NAME=Ciphermath
+PRODUCT_BUNDLE_IDENTIFIER=org.ciphermath.app
+#include "../../Version.xcconfig"

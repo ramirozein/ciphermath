@@ -1,0 +1,72 @@
+[package]
+name = "ciphermath-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kamadak-exif = { version = "0.6.1", optional = true }
+qrcode = { version = "0.14", default-features = false, optional = true }
+rqrr = { version = "0.10", default-features = false, optional = true }
+infer = { version = "0.22", optional = true }
+lopdf = { version = "0.46", default-features = false, optional = true }
+zip = { version = "8.6", default-features = false, features = ["deflate"], optional = true }
+quick-xml = { version = "0.42", optional = true }
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "zeroize"], optional = true }
+base64 = { version = "0.22", optional = true }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["zeroize"], optional = true }
+getrandom = { version = "0.4", optional = true }
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"], optional = true }
+sha2 = { version = "0.11", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = { version = "0.1.44", optional = true }
+jpeg-encoder = { version = "0.7.0", default-features = false, optional = true }
+zune-core = { version = "0.5.3", default-features = false, optional = true }
+zune-jpeg = { version = "0.5.15", default-features = false, optional = true }
+png = { version = "0.18.1", optional = true }
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"], optional = true }
+crc32fast = { version = "1.5", optional = true }
+webp-rust = { version = "=0.3.2", optional = true }
+image-webp = { version = "0.2.4", optional = true }
+zeroize = { version = "1", features = ["serde"] }
+zxcvbn = { version = "3", optional = true }
+croner = { version = "3", optional = true }
+chrono = { version = "0.4", optional = true }
+chrono-tz = { version = "0.10", optional = true }
+fancy-regex = { version = "0.20", optional = true }
+ring = { version = "0.17", optional = true }
+ulid = { version = "1", optional = true }
+percent-encoding = { version = "2", optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+web-time = { version = "1", optional = true }
+
+[target.wasm32-unknown-unknown.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"], optional = true }
+getrandom03 = { package = "getrandom", version = "0.3", features = ["wasm_js"], optional = true }
+
+[features]
+default = ["utilities", "development", "privacy", "media", "documents", "strength", "signatures"]
+utilities = ["dep:sha2", "dep:base64", "dep:percent-encoding", "dep:chrono", "dep:ulid", "dep:uuid", "dep:getrandom03", "uuid/js"]
+development = ["dep:fancy-regex", "dep:croner", "dep:chrono", "dep:chrono-tz", "dep:web-time"]
+privacy = ["dep:getrandom", "dep:aes-gcm", "dep:chacha20poly1305", "dep:pbkdf2", "dep:sha2"]
+media = ["dep:jpeg-encoder", "dep:zune-core", "dep:zune-jpeg", "dep:png", "dep:flate2", "dep:crc32fast", "dep:webp-rust", "dep:image-webp", "dep:tracing", "dep:qrcode", "dep:rqrr", "dep:base64", "privacy"]
+documents = ["dep:kamadak-exif", "dep:infer", "dep:lopdf", "dep:zip", "dep:quick-xml", "dep:flate2", "dep:crc32fast", "lopdf/wasm_js"]
+strength = ["dep:zxcvbn"]
+signatures = ["dep:ring", "dep:getrandom", "dep:base64", "dep:sha2", "ring/wasm32_unknown_unknown_js"]
+
+[dev-dependencies]
+base64 = "0.22"
+crc32fast = "1.5"
+image-webp = "0.2.4"
+jpeg-encoder = { version = "0.7.0", default-features = false }
+kamadak-exif = "0.6.1"
+
+[[bin]]
+name = "site"
+required-features = ["media", "utilities"]
+
+[[bin]]
+name = "release-manifest"
+required-features = ["utilities"]

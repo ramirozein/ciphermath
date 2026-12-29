@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "code": {
+      "commit": "860b3703623e3caa19d0fd57723fcfb95bbc8d8b",
+      "computedHash": "7ebba2402207eb8e9b8c3aadf9728ac6c6b374dbf8733d00ef875dea7a2f1e6a",
+      "skillPath": "skills/code/SKILL.md",
+      "source": "ramirozein/agent-skills",
+      "sourceType": "github"
+    },
+    "minimal-ui": {
+      "commit": "860b3703623e3caa19d0fd57723fcfb95bbc8d8b",
+      "computedHash": "9570111abd7e358a43fafb7d8cfd2049249133d49d5ad24e99846ac4563b43eb",
+      "skillPath": "skills/minimal-ui/SKILL.md",
+      "source": "ramirozein/agent-skills",
+      "sourceType": "github"
+    },
+    "software-engineering": {
+      "commit": "860b3703623e3caa19d0fd57723fcfb95bbc8d8b",
+      "computedHash": "c2b97e7ac72897a17e5c9d6203d94b53151bef361d0ebfb23c7240ce99865609",
+      "skillPath": "skills/software-engineering/SKILL.md",
+      "source": "ramirozein/agent-skills",
+      "sourceType": "github"
+    },
+    "telemetry-audit": {
+      "commit": "860b3703623e3caa19d0fd57723fcfb95bbc8d8b",
+      "computedHash": "a4c16042a6d85193bd9f741663e10158939b343c598856a7fa09519dd76c28c8",
+      "skillPath": "skills/telemetry-audit/SKILL.md",
+      "source": "ramirozein/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

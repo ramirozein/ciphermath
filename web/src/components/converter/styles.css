@@ -1,0 +1,42 @@
+.local-tool.converter-workspace {
+    min-height: auto;
+    align-items: center;
+    row-gap: 24px;
+    padding-bottom: clamp(32px, 5vw, 76px);
+}
+
+.converter-help {
+    display: grid;
+    gap: 32px;
+    margin-inline: auto;
+    max-width: 760px;
+    padding: 32px var(--gutter) 64px;
+    border-top: 1px solid var(--divider);
+}
+
+.ciphermath .converter-help h2 {
+    font-size: 1.5rem;
+}
+
+.ciphermath .converter-help h3,
+.ciphermath .converter-help summary {
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.ciphermath .converter-help details {
+    border-color: var(--divider);
+}
+
+.ciphermath .converter-help summary {
+    padding-block: 16px;
+}
+
+@media (min-width: 960px) {
+    .converter-help {
+        max-width: var(--page-width);
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: clamp(48px, 7vw, 108px);
+        padding-block: 48px 80px;
+    }
+}

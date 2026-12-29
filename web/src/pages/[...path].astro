@@ -1,0 +1,41 @@
+---
+import '../styles/global';
+import Site from '../components/islands/Site';
+import SocialIcons from '../components/ui/icons/SocialIcons.astro';
+import {routes,shared,indexable} from '../routes';
+
+export function getStaticPaths(){
+    return routes.map(route=>({params:{path:route.path.slice(1)||undefined}, props:route}));
+}
+const {name,component,description,path,props,keywords}=Astro.props;
+const title=path==='/' ? name : name+' · Ciphermath';
+const canonical=new URL(path,Astro.site);
+const visible=indexable.some(route=>route.path===path);
+const siteVerification=process.env.GOOGLE_SITE_VERIFICATION?.trim();
+---
+<!doctype html>
+<html lang="en-US">
+<head>
+    <meta charset="utf-8"/>
+    <title>{title}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content={description}/>
+    {siteVerification && <meta name="google-site-verification" content={siteVerification}/>}
+    {keywords && <meta name="keywords" content={keywords}/>}
+    {visible ? <link rel="canonical" href={canonical}/> : <meta name="robots" content="noindex,nofollow"/>}
+    <meta property="og:title" content={title}/>
+    <meta property="og:description" content={description}/>
+    <meta property="og:url" content={canonical}/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Ciphermath"/>
+    <meta property="og:image" content={new URL('/images/social-hd.jpg',Astro.site)}/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <link rel="icon" href="/images/favicon.png" type="image/png" sizes="192x192"/>
+    {path==='/' && <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'Ciphermath',url:canonical})}/>}
+</head>
+<body class="antialiased">
+    {(component === 'Converter' || component === 'Qr') && <SocialIcons />}
+    <Site client:load component={component} props={{...shared,...props}} />
+    <script>import '../lib/launch';</script>
+</body>
+</html>

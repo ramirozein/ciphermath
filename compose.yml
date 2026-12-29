@@ -1,0 +1,18 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_URL: ${APP_URL:-https://ciphermath.org}
+        CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      target: web
+    volumes:
+      - "${RELEASES_DIR:-./releases}:/app/releases:ro"
+    restart: unless-stopped
+    environment:
+      PORT: ${PORT:-5173}
+      TRUSTED_PROXY_IP: ${TRUSTED_PROXY_IP:-}
+    ports:
+      - "127.0.0.1:${PORT:-5173}:${PORT:-5173}"

@@ -1,0 +1,63 @@
+@media (hover: hover) {
+    .select-field-control:hover:not(:disabled, :focus, [aria-invalid='true'], :user-invalid) {
+        border-color: var(--ink);
+    }
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+    @media (forced-colors: none) {
+        .select-field-control,
+        .select-field-control::picker(select) {
+            appearance: base-select;
+        }
+
+        .select-field-control::picker-icon {
+            display: none;
+        }
+
+        .select-field-control::picker(select) {
+            max-block-size: min(20rem, 60dvh);
+            margin-block: 8px;
+            border: 1px solid var(--ui-border);
+            border-radius: 18px;
+            padding: 2px;
+            background: var(--white);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .select-field-control option {
+            color: var(--muted);
+            align-items: center;
+            min-block-size: 48px;
+            padding: 10px 14px;
+            border-radius: 16px;
+            background: transparent;
+            overflow-wrap: anywhere;
+        }
+
+        .select-field-control option[data-select-placeholder] {
+            display: none;
+        }
+
+        .select-field-control option:checked {
+            color: var(--ui-accent-text);
+            background: var(--ui-control-surface);
+        }
+
+        .select-field-control option:disabled {
+            opacity: 0.6;
+        }
+
+        .select-field-control option::checkmark {
+            order: 1;
+            margin-inline-start: auto;
+        }
+
+        @media (hover: hover) {
+            .select-field-control option:hover:not(:disabled) {
+                background: var(--ui-control-surface);
+            }
+        }
+    }
+}

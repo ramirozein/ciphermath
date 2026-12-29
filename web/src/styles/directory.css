@@ -1,0 +1,149 @@
+.directory {
+    max-width: var(--page-width);
+    margin: auto;
+    padding: clamp(24px, 5vw, 72px) var(--gutter) clamp(48px, 7vw, 100px);
+    min-block-size: 85vh;
+    min-block-size: 85dvh;
+}
+
+.ciphermath .directory h1 {
+    font-size: clamp(32px, 4vw, 52px);
+    letter-spacing: -0.04em;
+}
+
+.directory-heading p {
+    margin-top: 10px;
+    color: var(--muted);
+    text-wrap: pretty;
+}
+
+.tool-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(146px, 36%);
+    align-items: center;
+    gap: 10px;
+    margin-top: clamp(20px, 3vw, 36px);
+}
+
+.tool-search {
+    display: grid;
+    min-width: 0;
+}
+
+.tool-categories {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+}
+
+.tool-categories button {
+    padding-inline: 0;
+    font-size: clamp(0.75rem, 3.45vw, 0.9375rem);
+}
+
+.tool-list {
+    display: grid;
+    column-gap: clamp(32px, 5vw, 72px);
+}
+
+.tool-list li {
+    min-width: 0;
+    border-bottom: 1px solid var(--divider);
+}
+
+.tool-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding-block: 20px;
+    height: 100%;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+}
+
+.tool-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    color: var(--ui-accent-text);
+    background: var(--surface);
+}
+
+.ciphermath .tool-row h2 {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    color: var(--ink);
+}
+
+a.tool-row:is(:hover, :focus-visible, :active),
+.ciphermath a.tool-row:is(:hover, :focus-visible, :active) h2 {
+    color: var(--ui-accent-text);
+}
+
+.no-tools {
+    text-align: center;
+    padding-block: 64px;
+}
+
+.no-tools .link {
+    margin-top: 16px;
+    min-height: 44px;
+    color: var(--ui-accent-text);
+    text-decoration: underline;
+}
+
+@media (max-width: 379px) {
+    .tool-controls:has(input[type='search']) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 640px) {
+    .tool-categories {
+        justify-content: start;
+        gap: 28px;
+    }
+
+    .tool-row {
+        padding-block: 26px;
+        gap: 18px;
+    }
+
+    .tool-icon {
+        width: 52px;
+    }
+}
+
+@media (min-width: 880px) {
+    .tool-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .tool-controls {
+        grid-template-columns: minmax(0, 1fr) 182px minmax(256px, 26%);
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--divider);
+    }
+
+    .tool-search {
+        grid-row: 1;
+        grid-column: 3;
+    }
+
+    .tool-availability {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
+    .tool-categories {
+        grid-column: 1;
+        grid-row: 1;
+        border: none;
+    }
+}

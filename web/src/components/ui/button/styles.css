@@ -1,0 +1,44 @@
+.ui-button {
+    --button-fill: var(--accent);
+    --button-hover: var(--accent-hover);
+    --button-active: var(--accent-active);
+    --button-text: var(--white);
+    --button-border: transparent;
+}
+
+.ui-button:is(
+    [data-variant='secondary'],
+    [data-variant='tertiary'],
+    [data-variant='outline'],
+    [data-variant='ghost'],
+    [data-variant='danger-soft']
+) {
+    --button-fill: transparent;
+    --button-hover: color-mix(in srgb, var(--ui-state-overlay) 9%, var(--button-fill));
+    --button-active: color-mix(in srgb, var(--ui-state-overlay) 16%, var(--button-fill));
+    --button-text: var(--ui-text);
+}
+
+.ui-button:is([data-variant='secondary'], [data-variant='tertiary']) {
+    --button-fill: var(--ui-raised);
+}
+
+.ui-button[data-variant='secondary'] {
+    --button-text: var(--ui-accent-text);
+}
+
+.ui-button[data-variant='outline'] {
+    --button-border: var(--ui-border);
+}
+
+.ui-button[data-variant='danger'] {
+    --button-fill: #cf142e;
+    --button-hover: #b61129;
+    --button-active: #990e23;
+    --button-text: var(--white);
+}
+
+.ui-button[data-variant='danger-soft'] {
+    --button-fill: var(--ui-danger-soft);
+    --button-text: var(--ui-danger-text);
+}
