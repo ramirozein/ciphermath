@@ -61,6 +61,11 @@ export default function Footer() {
                 </h2>
                 <ul>
                     <li>
+                        <a className="link" href="https://github.com/ramirozein/ciphermath">
+                            GitHub
+                        </a>
+                    </li>
+                    <li>
                         <a className="link" href="https://kyber.ciphermath.org">
                             Kyber
                         </a>
