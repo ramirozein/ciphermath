@@ -7,6 +7,7 @@ on:
         type: boolean
         default: false
   push:
+    branches: [dev, master]
     tags: ['web-v*', 'app-v*', 'v*']
 
 permissions:
@@ -31,13 +32,15 @@ jobs:
         run: |
           web=$(python3 scripts/python/update_web_version.py --check)
           version=$(python3 scripts/python/update_app_version.py --check)
-          build_native=true
+          build_native=false
           if [[ $GITHUB_REF_TYPE == tag ]]; then
             case "$GITHUB_REF_NAME" in
-              "web-v$web") build_native=false ;;
-              "app-v$version"|"v$version") ;;
+              "web-v$web") ;;
+              "app-v$version"|"v$version") build_native=true ;;
               *) echo "Tag does not match CHANGELOG.md" >&2; exit 1 ;;
             esac
+          elif [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            build_native=true
           fi
           printf 'version=%s\nbuild_native=%s\n' "$version" "$build_native" >> "$GITHUB_OUTPUT"
       - run: python3 -m unittest discover -s scripts/python/tests
@@ -76,7 +79,7 @@ jobs:
       - name: Test the static site
         run: bash scripts/test-stack.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !inputs.verify_only }}
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && !inputs.verify_only }}
         with:
           name: static-site
           path: public/
